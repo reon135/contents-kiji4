@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Threads集客のリード編</title>
+</head>
+<body>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* layout: 紙面風の1カラム記事。上に固定ヘッダー(進捗バー付き)、右から目次ドロワー。2〜3行ごとの塊で余白を取る */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --paper:#ffffff; --fg:#1b2230; --muted:#5a6475; --line:#e3e7ee;
+  --tint:#f4f7fb; --accent:#1c4fc4; --mk:rgba(255,224,0,.7); --ul:#1b2230;
+  --red:#d42a3c; --bgh:#e3edff; --bgh-fg:#123a8f;
+  --hdr:rgba(255,255,255,.96); --shadow:0 8px 28px rgba(20,30,60,.16);
+  --fs:16.5px; --hh:56px;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:var(--fs);line-height:1.9;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--hdr)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--hdr);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:6px;max-width:720px;margin:0 auto;height:var(--hh);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.tbtn{flex:none;min-width:40px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);font-family:var(--f-display);font-weight:700;font-size:.82rem;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.now{flex:1;min-width:0;line-height:1.3;padding:0 4px}
+.now b{display:block;font-family:var(--f-display);font-weight:800;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now small{display:block;font-size:.68rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:transparent}
+.bar i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+
+/* hero */
+.hero{background:#fff;color:var(--fg);border-bottom:1px solid var(--line)}
+.hero-in{max-width:720px;margin:0 auto;padding-block:40px 30px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.hero .eb{font-family:var(--f-display);font-weight:700;font-size:.78rem;letter-spacing:.16em;color:var(--accent)}
+.hero h1{font-family:var(--f-display);font-weight:900;font-size:clamp(1.65rem,7vw,2.5rem);line-height:1.4;margin:.6em 0 .7em;text-wrap:balance}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 58%,var(--mk) 58%)}
+.hero .lead{margin:0 0 1.2em;font-size:.92rem;line-height:1.85;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+.meta li{font-size:.74rem;padding:3px 10px;border:1px solid var(--line);background:var(--tint);border-radius:99px}
+.keys-l{font-family:var(--f-display);font-weight:700;font-size:.8rem;margin:0 0 8px}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.key{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 10px 11px;background:var(--tint);border:1px solid var(--line);border-radius:6px;color:var(--fg)}
+.key small{font-size:.68rem;color:var(--accent);font-family:var(--f-display);font-weight:700;letter-spacing:.08em}
+.key b{font-family:var(--f-display);font-weight:900;font-size:1.05rem;line-height:1.3}
+.key span{font-size:.7rem;line-height:1.5;color:var(--muted)}
+
+/* paper */
+.paper{max-width:720px;margin:0 auto;background:var(--paper);padding-block:8px 40px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+@media (min-width:760px){.paper{border-inline:1px solid var(--line)}}
+.toc{padding-top:34px}
+.toc h2{font-family:var(--f-display);font-weight:900;font-size:1.2rem;margin:0 0 .6em}
+.toc ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.toc li button{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;padding:11px 2px;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px}
+.tn{font-family:var(--f-display);font-weight:900;color:var(--accent);font-size:.9rem;font-variant-numeric:tabular-nums}
+.tt{font-weight:500;font-size:.93rem;line-height:1.6}
+.toc li button:hover .tt{text-decoration:underline}
+
+.chap{padding-top:3.4rem;scroll-margin-top:calc(var(--hh) + env(safe-area-inset-top,0px) + 6px)}
+.chead{margin-bottom:1.6em;padding-bottom:.9em;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--f-display);font-weight:700;font-size:.74rem;letter-spacing:.2em;color:var(--accent)}
+.chap h2{font-family:var(--f-display);font-weight:900;font-size:calc(var(--fs)*1.5);line-height:1.45;margin:.25em 0 0;text-wrap:balance}
+.chap h3{font-family:var(--f-display);font-weight:800;font-size:calc(var(--fs)*1.16);line-height:1.55;margin:2.8em 0 1em;text-wrap:balance;scroll-margin-top:calc(var(--hh) + env(safe-area-inset-top,0px) + 6px)}
+.chap h3::before{content:"▶ ";color:var(--accent);font-size:.8em}
+.chap p{margin:0 0 1.55em;line-height:2.05;letter-spacing:.02em;overflow-wrap:anywhere}
+
+/* emphasis */
+.mk{color:inherit;font-weight:700;background:linear-gradient(transparent 56%,var(--mk) 56%) no-repeat 0 0/100% 100%;transition:background-size .9s ease;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .08em}
+.mk.pend{background-size:0% 100%}
+.ul{text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:2px;text-underline-offset:.28em;font-weight:500}
+.rd{color:var(--red);font-weight:700}
+.bg{background:var(--bgh);color:var(--bgh-fg);font-weight:700;padding:.02em .4em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+.chap p.big{font-family:var(--f-display);font-weight:900;font-size:calc(var(--fs)*1.3);line-height:1.6;margin:2.2em 0;padding:.95em 0 .85em;border-top:3px solid var(--accent);border-bottom:1px solid var(--line);text-wrap:balance;letter-spacing:.01em}
+.callout{margin:1.9em 0;padding:1em 1.1em .5em;background:var(--tint);border:1px solid var(--line);border-radius:6px}
+.callout p{margin:0 0 .9em !important;font-size:.96em;line-height:1.9 !important}
+.co-label{font-family:var(--f-display);font-weight:800;color:var(--accent);margin-bottom:.5em}
+.cards{display:grid;gap:10px;margin:1.7em 0}
+.card{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.cnum{flex:none;min-width:3rem;text-align:center;font-family:var(--f-display);font-weight:900;font-size:1.7rem;line-height:1;color:var(--accent)}
+.cnum.s{font-size:.95rem;line-height:1.3}
+.card div{display:flex;flex-direction:column;min-width:0;line-height:1.55}
+.card b{font-family:var(--f-display);font-weight:800;font-size:1.02em}
+.card span:not(.cnum){font-size:.84em;color:var(--muted);line-height:1.7}
+.flow{list-style:none;margin:1.9em 0;padding:0}
+.flow li{position:relative;padding:.75em 1em;background:var(--tint);border:1px solid var(--line);border-radius:6px;font-size:.95em;line-height:1.7}
+.flow li+li{margin-top:28px}
+.flow li+li::before{content:"▼";position:absolute;left:1.1em;top:-24px;color:var(--accent);font-size:.8em}
+.tbl{overflow-x:auto;margin:1.9em 0;border:1px solid var(--line);border-radius:6px}
+.tbl table{border-collapse:collapse;width:100%;min-width:430px;font-size:.88em;line-height:1.6}
+.tbl th{background:var(--tint);text-align:left;font-family:var(--f-display);font-weight:800;color:var(--accent)}
+.tbl th,.tbl td{padding:.7em .9em;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.next{display:flex;flex-direction:column;gap:2px;width:100%;margin-top:3rem;padding:.9em 1.1em;text-align:left;background:var(--tint);border:1px solid var(--line);border-radius:6px}
+.next span{font-size:.74rem;color:var(--accent);font-family:var(--f-display);font-weight:700;letter-spacing:.06em}
+.next b{font-family:var(--f-display);font-weight:800;line-height:1.5}
+.end{margin-top:3.6rem;padding-top:1.4rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px}
+.end .tbtn{height:44px;padding:0 16px}
+
+/* drawer */
+.ov{position:fixed;inset:0;z-index:40;background:rgba(5,10,25,.5);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.ov.on{opacity:1;visibility:visible}
+.drawer{position:fixed;top:0;bottom:0;right:0;z-index:50;width:min(88vw,380px);background:var(--paper);border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(102%);visibility:hidden;transition:transform .28s ease,visibility .28s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.drawer.on{transform:none;visibility:visible}
+.d-head{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 10px 18px;border-bottom:1px solid var(--line)}
+.d-head b{font-family:var(--f-display);font-weight:900;font-size:1.05rem}
+.d-body{overflow-y:auto;flex:1;padding:6px max(12px,env(safe-area-inset-right,0px)) 24px 12px;overscroll-behavior:contain}
+.d-body ul{list-style:none;margin:0;padding:0}
+.chb{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:10px 8px;background:none;border:0;border-radius:6px;min-height:44px}
+.chb .tt{font-weight:700;font-size:.9rem}
+.subs{margin:0 0 6px 34px !important;border-left:1px solid var(--line)}
+.sub{display:block;width:100%;text-align:left;padding:6px 10px;background:none;border:0;font-size:.8rem;color:var(--muted);line-height:1.5;min-height:34px}
+li.active>.chb{background:var(--bgh);color:var(--bgh-fg)}
+li.active>.chb .tn{color:inherit}
+
+/* floating */
+.fab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:25;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--paper);box-shadow:var(--shadow);display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s}
+.fab.on{opacity:1;visibility:visible;transform:none}
+.fab svg{width:20px;height:20px;fill:none;stroke:var(--fg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.resume{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:35;width:min(calc(100vw - 32px),420px);transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s;background:var(--paper);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;box-shadow:var(--shadow);font-size:.85rem;line-height:1.6}
+.resume.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.resume p{margin:0 0 8px}
+.resume div{display:flex;gap:8px}
+.resume button{flex:1;min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:.82rem}
+.resume button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}.mk{transition:none}}
+</style>
+
+<header class="top" id="top">
+  <div class="top-in">
+    <button class="tbtn" type="button" id="openToc" aria-label="目次を開く"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg>目次</button>
+    <div class="now"><b id="nowTitle">Threads集客のリード編</b><small id="nowSub">約20分で読めます</small></div>
+    <button class="tbtn" type="button" id="fsDown" aria-label="文字を小さくする">A−</button>
+    <button class="tbtn" type="button" id="fsUp" aria-label="文字を大きくする">A＋</button>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <div class="eb">コンテンツ販売の基礎 ＜集客編＞</div>
+    <h1>Threadsで<em>見込み客</em>を増やす<br>リードの増やし方</h1>
+    <p class="lead">集客編のリード編。リーチで集めた閲覧者を見込み客に変えて育てる教育の考え方と、Threads内外での育て方を解説します。</p>
+    <ul class="meta"><li>約20分で読めます</li><li>全19章</li><li>スマホで読みやすい記事形式</li></ul>
+    <p class="keys-l">▼ この記事のポイント（タップでその章へ）</p>
+    <div class="keys">
+      <button class="key" type="button" data-go="c2"><small>1</small><b>教育は恋愛</b><span>前提となる考え方</span></button>
+      <button class="key" type="button" data-go="c5"><small>2</small><b>3つの考え方</b><span>不・フリー・グレード</span></button>
+      <button class="key" type="button" data-go="c9"><small>3</small><b>2種類の育て方</b><span>Threads内か外か</span></button>
+      <button class="key" type="button" data-go="c15"><small>4</small><b>プレゼント配布</b><span>効果がある5つの理由</span></button>
+    </div>
+  </div>
+  </section>
+
+<main class="paper" id="paper">
+  <nav class="toc" id="toc" aria-label="目次">
+    <h2>【目次】</h2>
+    <ol>
+<li><button type="button" data-go="c1"><span class="tn">01</span><span class="tt">はじめに　リード編で解説すること</span></button></li>
+<li><button type="button" data-go="c2"><span class="tn">02</span><span class="tt">教育は恋愛で考える</span></button></li>
+<li><button type="button" data-go="c3"><span class="tn">03</span><span class="tt">教育なしで売れる人と、教育が必要な人</span></button></li>
+<li><button type="button" data-go="c4"><span class="tn">04</span><span class="tt">今回の内容と全体の流れ</span></button></li>
+<li><button type="button" data-go="c5"><span class="tn">05</span><span class="tt">第1章　リードを増やす3つの考え方</span></button></li>
+<li><button type="button" data-go="c6"><span class="tn">06</span><span class="tt">考え方1　不の解消をする</span></button></li>
+<li><button type="button" data-go="c7"><span class="tn">07</span><span class="tt">考え方2　フリー戦略を使う</span></button></li>
+<li><button type="button" data-go="c8"><span class="tn">08</span><span class="tt">考え方3　顧客グレードに合わせる</span></button></li>
+<li><button type="button" data-go="c9"><span class="tn">09</span><span class="tt">第2章　リードの増やし方は2種類</span></button></li>
+<li><button type="button" data-go="c10"><span class="tn">10</span><span class="tt">第3章　Threadsで見込み客を育てる</span></button></li>
+<li><button type="button" data-go="c11"><span class="tn">11</span><span class="tt">Threadsで教育する3つのスタイル</span></button></li>
+<li><button type="button" data-go="c12"><span class="tn">12</span><span class="tt">第4章　Threads以外で抽出して育てる</span></button></li>
+<li><button type="button" data-go="c13"><span class="tn">13</span><span class="tt">外部に飛ばして、何を渡すか</span></button></li>
+<li><button type="button" data-go="c14"><span class="tn">14</span><span class="tt">第5章　プレゼント配布について</span></button></li>
+<li><button type="button" data-go="c15"><span class="tn">15</span><span class="tt">プレゼント配布が効果的な5つの理由</span></button></li>
+<li><button type="button" data-go="c16"><span class="tn">16</span><span class="tt">第6章　教育の頻度</span></button></li>
+<li><button type="button" data-go="c17"><span class="tn">17</span><span class="tt">第6章　お客さんとの距離感</span></button></li>
+<li><button type="button" data-go="c18"><span class="tn">18</span><span class="tt">第6章　有料動線の確保の仕方</span></button></li>
+<li><button type="button" data-go="c19"><span class="tn">19</span><span class="tt">まとめ　教育は恋愛で考える</span></button></li>
+    </ol>
+  </nav>
+
+<section class="chap" id="c1" data-title="はじめに　リード編で解説すること">
+<header class="chead"><span class="eyebrow">CHAPTER 01</span><h2>はじめに　リード編で解説すること</h2></header>
+<p>Threadsで顧客を増やす、リードの増やし方についてお話しします。</p>
+<p>集客編のリード編です。</p>
+<p>リーチの増やし方は、これまで説明してきました。リーチを増やして認知を広げたら、今度はお客さんを絞って、増やして、育てていくステップになります。</p>
+<p class="big">リーチで<b class="rd">閲覧数</b>を増やし、リードで<b class="rd">見込み客数</b>を増やす</p>
+<p>つまり、見込み客を育てるための、ファネルのようなものです。</p>
+<ol class="flow"><li>リーチでとにかくいろんな人に知ってもらう</li><li>閲覧数を獲得した後に、リードで絞っていく</li><li>最終的に商品を販売して、成約する</li></ol>
+<p>一番わかりやすい言葉で言うと、<mark class="mk">教育</mark>の部分そのものです。この記事の内容は、すべてこの教育についてです。</p>
+<aside class="callout"><div class="co-label">【覚えておきたい専門用語】</div><p>教育は、専門用語で「ナーチャリング」「リードナーチャリング」と呼ばれます</p></aside>
+<button class="next" type="button" data-go="c2"><span>次の章 ▶</span><b>教育は恋愛で考える</b></button>
+</section>
+<section class="chap" id="c2" data-title="教育は恋愛で考える">
+<header class="chead"><span class="eyebrow">CHAPTER 02</span><h2>教育は恋愛で考える</h2></header>
+<p>本題に入る前に、前提をお伝えします。教育は、恋愛で考えてみてください。マッチングアプリで考えると、わかりやすいです。</p>
+<h3 id="c2-1" data-sub="リーチと教育の違い">リーチと教育の違い</h3>
+<div class="cards"><div class="card"><span class="cnum s">リーチ</span><div><b>マッチングアプリの「足跡」「出会いの数」「合コンの数」</b><span>とにかく出会いを増やす段階</span></div></div><div class="card"><span class="cnum">教育</span><div><b>デートの回数、価値観をシェアする回数</b><span>深くやりとりする段階</span></div></div></div>
+<p>この違いがわかれば、とても早いです。デートをして価値をつけ、相手の需要にマッチしているかを見極めて、自分を売っていく。</p>
+<p>最終的に自分の世界を売って、告白するような流れです。</p>
+<p>これができて初めて、自分という商品が相手に買われます。</p>
+<button class="next" type="button" data-go="c3"><span>次の章 ▶</span><b>教育なしで売れる人と、教育が必要な人</b></button>
+</section>
+<section class="chap" id="c3" data-title="教育なしで売れる人と、教育が必要な人">
+<header class="chead"><span class="eyebrow">CHAPTER 03</span><h2>教育なしで売れる人と、教育が必要な人</h2></header>
+<p>ただ、教育をそんなにしなくても、いきなり商品が売れることはあります。</p>
+<p>仮に、あなたが超イケメンや超美女だったら、認知されただけで、告白して成功することは普通にありますよね。</p>
+<p>ビジネスでも同じです。</p>
+<p>▶ 数百万フォロワーがすでにいる▶ 実績が桁違いにある▶ いろんなインフルエンサーとの交流が明らかにある</p>
+<p>この認知さえクリアすれば、すぐに商品が売れます。「あの人、知ってる」くらいで売れるんです。</p>
+<p>ただ、それはほんの一握りです。ほとんどの人は、実績が桁違いでも、顔が超絶良いわけでもありません。</p>
+<p>いきなり数百万フォロワーがいるわけもないですよね。だから、<mark class="mk">教育が必要</mark>になります。</p>
+<p>得意なこともない状態から、コンテンツ販売で月7桁を稼ごうと思ったら、顧客に今の知識を届けて、ひたすら価値提供するほかありません。</p>
+<aside class="callout"><div class="co-label">【教育を疎かにすると】</div><p>相手は離れていく</p><p>教育の仕方を間違えても、告白は成功しない</p><p>つまり、成約されることはない</p></aside>
+<p class="big">教育のステップを、<b class="rd">侮ってはいけません</b></p>
+<h3 id="c3-1" data-sub="500リストで1000万円超えの実績">500リストで1000万円超えの実績</h3>
+<p>僕は、公式LINEのリストを1カ月で500人くらい増やしました。そんなに多くはありません。</p>
+<p>でも、たった500人で教育をしっかりやった結果、利益は1000万円を超えています。</p>
+<p>一般的に、500リストの平均は、単発で売上100万円ほどです。僕は継続的に1000万円を超えているので、<mark class="mk">通常の5倍以上の成果</mark>になります。</p>
+<p>しかも、インフルエンサーの力は借りていません。すべてゼロの実績の状態からでした。</p>
+<h3 id="c3-2" data-sub="教育は難しくない">教育は難しくない</h3>
+<p>「教育ってめちゃくちゃ難しそう」と聞こえてきそうですが、見込み客の増やし方は、リーチの増やし方ほど難しくありません。</p>
+<p>リードの獲得の仕方は、10万字超えのステルス教材の中で、徹底的に解説しています。そこにすべて書いてあるので、今回はざっくりお話しします。</p>
+<aside class="callout"><div class="co-label">【この記事の位置づけ】</div><p>具体的な内容は教材の中で解説している</p><p>ここでは、最低限これだけはやっておく内容をまとめる</p></aside>
+<button class="next" type="button" data-go="c4"><span>次の章 ▶</span><b>今回の内容と全体の流れ</b></button>
+</section>
+<section class="chap" id="c4" data-title="今回の内容と全体の流れ">
+<header class="chead"><span class="eyebrow">CHAPTER 04</span><h2>今回の内容と全体の流れ</h2></header>
+<p>今回の内容は、次の7章です。</p>
+<aside class="callout"><div class="co-label">【全7章の内容】</div><p>第1章　リードを増やす3つの考え方</p><p>第2章　リードの増やし方は2種類</p><p>第3章　Threadsで見込み客を育てる</p><p>第4章　Threads以外で抽出して育てる</p><p>第5章　プレゼント配布について</p><p>第6章　教育の頻度、距離、有料動線の確保の仕方</p><p>第7章　教育は恋愛で考える</p></aside>
+<p>順番に見ていきましょう。</p>
+<button class="next" type="button" data-go="c5"><span>次の章 ▶</span><b>第1章　リードを増やす3つの考え方</b></button>
+</section>
+<section class="chap" id="c5" data-title="第1章　リードを増やす3つの考え方">
+<header class="chead"><span class="eyebrow">CHAPTER 05</span><h2>第1章　リードを増やす3つの考え方</h2></header>
+<p>第1章は、リードの増やし方の概念についてです。土台となる最低条件のようなものがあります。この考え方を、忘れないでください。</p>
+<p class="big"><mark class="mk">不の解消</mark>、<mark class="mk">フリー戦略</mark>、<mark class="mk">顧客グレード</mark></p>
+<div class="cards"><div class="card"><span class="cnum">1</span><div><b>不を解消する</b><span>お客さんの「不」を特定して、解決策を届ける</span></div></div><div class="card"><span class="cnum">2</span><div><b>無料で価値提供する</b><span>フリー戦略。見返りを期待せず、濃い内容を渡す</span></div></div><div class="card"><span class="cnum">3</span><div><b>お客さんのグレードに合わせる</b><span>フォロワーの知識レベルに合わせて届ける</span></div></div></div>
+<p>この3つだけは、絶対に頭の中に覚えておいてください。</p>
+<button class="next" type="button" data-go="c6"><span>次の章 ▶</span><b>考え方1　不の解消をする</b></button>
+</section>
+<section class="chap" id="c6" data-title="考え方1　不の解消をする">
+<header class="chead"><span class="eyebrow">CHAPTER 06</span><h2>考え方1　不の解消をする</h2></header>
+<p>一つ目は、不の解消です。</p>
+<p>世の中には、必ず「不」というネガティブな感情が存在しています。</p>
+<p>▶ 不満▶ 不平▶ 不平等▶ 不公平▶ 不便</p>
+<p>自分が嫌だなと思うもので、成り立っています。ネガティブな感情は、誰もが持っていますよね。</p>
+<p>だから、この不を解消してあげる前提で、お客さんに知識を提供しなければいけません。</p>
+<p class="big">不の課題を特定して、ターゲットを絞り、課題の解決策を届ける</p>
+<p>これを、徹底的にやってください。</p>
+<button class="next" type="button" data-go="c7"><span>次の章 ▶</span><b>考え方2　フリー戦略を使う</b></button>
+</section>
+<section class="chap" id="c7" data-title="考え方2　フリー戦略を使う">
+<header class="chead"><span class="eyebrow">CHAPTER 07</span><h2>考え方2　フリー戦略を使う</h2></header>
+<p>二つ目は、フリー戦略です。フリーは、ここでは無料で信頼を得る、という意味です。無料で何かを届けて、マーケティングを行っていきます。</p>
+<p>無料で、できる限りライバルよりも濃い内容を、見返りを期待せずに渡すことを意識してください。</p>
+<p>つまり、出せる情報の範囲内なら、ライバルが先に出す前に、<mark class="mk">教え切ってください</mark>。</p>
+<p>教え切った方が早いです。</p>
+<p>最終的に、売上は確かに必要です。見返りは必要なんですが、出し惜しみしすぎても、教育されないですよね。</p>
+<p>自分がどんな人か、あまり教えなかったら、「この人、何を考えてるんだろう」と、恋愛でもなりますよね。</p>
+<p>だから、ちゃんと届けないといけません。</p>
+<button class="next" type="button" data-go="c8"><span>次の章 ▶</span><b>考え方3　顧客グレードに合わせる</b></button>
+</section>
+<section class="chap" id="c8" data-title="考え方3　顧客グレードに合わせる">
+<header class="chead"><span class="eyebrow">CHAPTER 08</span><h2>考え方3　顧客グレードに合わせる</h2></header>
+<p>三つ目は、顧客グレードに合わせることです。フォロワーには、こんな人たちがいます。</p>
+<p>▶ 問題に気づいていない人▶ 問題に気づいても後回しにする人▶ 誰についていけばいいのかわからない人▶ すでにある程度知識があって、</p>
+<p>すぐに決断できそうな人▶ ある程度、教育されていそうな人</p>
+<p>このように、分類があります。</p>
+<p>例えば、今この時代でも、ChatGPTしか使ったことがない人は結構います。</p>
+<p>他にも、ClaudeやGeminiを、ある程度使い分けられるけれど、もう少し何か使いたい人もいますよね。</p>
+<p>お客さんのAIの使い方によっても、異なります。</p>
+<p>初心者向けに、ChatGPTしか使ったことがない人たちへ、上級者向けの内容を話してもついてきません。</p>
+<p>上級者に初心者の話をしても、ついていきません。だから、お客さんの内容に合わせないといけません。</p>
+<aside class="callout"><div class="co-label">【考えてみてください】</div><p>自分のフォロワーが、今何を知りたがっているのか</p><p>自分の今の知識で、どこまでスキルを教えられるのか</p></aside>
+<p>不を解消すること、無償で提供すること、お客さんのグレードを分類すること。この3つを覚えた上で、価値提供をしてください。</p>
+<button class="next" type="button" data-go="c9"><span>次の章 ▶</span><b>第2章　リードの増やし方は2種類</b></button>
+</section>
+<section class="chap" id="c9" data-title="第2章　リードの増やし方は2種類">
+<header class="chead"><span class="eyebrow">CHAPTER 09</span><h2>第2章　リードの増やし方は2種類</h2></header>
+<p>第2章は、リードの増やし方の種類です。見込み客の増やし方は、実は2種類あります。</p>
+<div class="cards"><div class="card"><span class="cnum">1</span><div><b>Threadsで見込み客を育てる</b><span>Threadsの中で教育する</span></div></div><div class="card"><span class="cnum">2</span><div><b>Threads以外で抽出して育てる</b><span>外部に飛ばして、お客さんを絞って教育する</span></div></div></div>
+<p class="big">Threadsの<b class="rd">中</b>で教育するか、<b class="rd">外部</b>に飛ばして教育するか</p>
+<p>この違いです。</p>
+<p>外か内か、という分け方になります。まず、1つ目のThreadsで見込み客を育てていく方法から説明します。</p>
+<button class="next" type="button" data-go="c10"><span>次の章 ▶</span><b>第3章　Threadsで見込み客を育てる</b></button>
+</section>
+<section class="chap" id="c10" data-title="第3章　Threadsで見込み客を育てる">
+<header class="chead"><span class="eyebrow">CHAPTER 10</span><h2>第3章　Threadsで見込み客を育てる</h2></header>
+<p>Threadsで見込み客を育てるには、認知よりも、必然的に母数が少なくなります。</p>
+<p>いくらThreadsでバズるのではなく、見込み客を増やすので、ターゲットはとにかく絞られていきます。</p>
+<p>育てていくのは、投稿から商品への動線を作れそうな見込み客です。ホットリストとも呼ばれます。</p>
+<h3 id="c10-1" data-sub="閲覧数よりもコンテンツ力">閲覧数よりもコンテンツ力</h3>
+<p>ここで大事なのは、閲覧数ではありません。リーチ編では、とにかくバズらせることが目的でした。でも今回は、バズの力ではなく、<mark class="mk">コンテンツ力</mark>で決まります。</p>
+<p>当然ですが、内容を濃くすればするほど、ドーパミン中毒の人たちは離れていきます。</p>
+<p>「すぐ続きが見たい」「バズったから気になる」という人たちではなく、本当に課題解決をしたい人たちが集まります。</p>
+<p>本当にそのジャンルに興味がある人しか、集まってきません。</p>
+<h3 id="c10-2" data-sub="インプレッションは1000人くらいで十分">インプレッションは1000人くらいで十分</h3>
+<p>ターゲットが絞られていくので、インプレッションは1000人ぐらいで十分です。あまりバズらせようと思わないでください。</p>
+<p>とにかく不の解消、課題解決を、徹底的にやります。商品が売れるくらいのインプレッションがあれば、そこまでバズを気にしなくて大丈夫です。</p>
+<p class="big">たくさんの人に<b class="rd">広く知ってもらう</b>より、<b class="rd">深く理解してもらう</b>方が正解</p>
+<p>このコンテンツ力で、どんな教育をすればいいかがわかったとき、あなたの閲覧者であるフォロワーが、見込み客に変わっていきます。</p>
+<button class="next" type="button" data-go="c11"><span>次の章 ▶</span><b>Threadsで教育する3つのスタイル</b></button>
+</section>
+<section class="chap" id="c11" data-title="Threadsで教育する3つのスタイル">
+<header class="chead"><span class="eyebrow">CHAPTER 11</span><h2>Threadsで教育する3つのスタイル</h2></header>
+<p>Threadsで教育する方法は、基本的に3つです。</p>
+<div class="cards"><div class="card"><span class="cnum">A</span><div><b>画像を複数枚投稿する</b><span>縦長の画像を、1枚目、2枚目、3枚目とセットで並べる</span></div></div><div class="card"><span class="cnum">B</span><div><b>長尺動画で投稿する</b><span>「これをすれば○○できるようになる」系の動画</span></div></div><div class="card"><span class="cnum">C</span><div><b>長文コンテンツで投稿する</b><span>一番王道。ツリー状に書く</span></div></div></div>
+<h3 id="c11-1" data-sub="A　画像を複数枚投稿する">A　画像を複数枚投稿する</h3>
+<p>Aの画像を複数枚投稿する方法は、リーチの増やし方でも説明しました。1枚目、2枚目、3枚目と、縦長でいくつかセットで並べていきます。</p>
+<p>僕の場合は、次のテーマで、複数枚画像のセットで見込み客を教育しました。</p>
+<p>▶ MUSEをビジネスで活用した例▶ AI社員の作り方▶ Claude CodeでSNSを自動化する方法</p>
+<p>こういったテーマを画像セットで入れ込んで、見込み客が増えて、フォロワーも増えていきました。</p>
+<h3 id="c11-2" data-sub="有料級の内容をあえて画像で見せる">有料級の内容をあえて画像で見せる</h3>
+<p>ポイントがあります。</p>
+<p>MUSEの教材やAI社員の教材は、有料で出している人も多いですよね。</p>
+<p>僕の場合は、この画像をとにかく作り込んで、ある程度理解できるようにしました。</p>
+<p>AIに限らず、ライバルや他の発信者が有料で出しているような内容を、あえて画像で複数枚投稿して、めちゃくちゃ濃く解説すると、結構喜ばれます。</p>
+<p>どんなジャンルでも応用できます。画像の作成は、ChatGPTさえあればできるので、ぜひやってみてください。</p>
+<h3 id="c11-3" data-sub="B　長尺動画で投稿する">B　長尺動画で投稿する</h3>
+<p>次は、動画です。</p>
+<p>かなりジャンルは絞られますが、長尺動画をThreads上に投稿して、「これをすれば、</p>
+<p>あなたは○○できるようになる」という系の動画を投稿してみてください。</p>
+<aside class="callout"><div class="co-label">【ジャンル別の例】</div><p>AI　動画生成の方法を解説する、Webサイトの作り方を録画して投稿する</p><p>美容　スキンケアの習慣を動画で解説する</p><p>ダイエット　1日3分で痩せられる方法を、自分の習慣を見せながら解説する</p></aside>
+<p>あるテーマに関して、解決方法を画面で教えるイメージです。顔出ししていない人でも、AIアバターを使って顔を作って教えることもできます。</p>
+<p>ただ、AIアバターは時間がかかるので、おすすめはしません。</p>
+<h3 id="c11-4" data-sub="C　長文コンテンツで投稿する">C　長文コンテンツで投稿する</h3>
+<p>最後のCは、長文コンテンツで投稿する方法です。ここが一番王道で、一番よくあるパターンです。</p>
+<p>とにかく長くライティングをします。そして、一番時間がかからない方法です。画像や動画よりも、投稿しやすいですね。</p>
+<p>逆に言えば、いろんな人が長文コンテンツを作っているので、ライティング力がすべてになります。</p>
+<p>インプレッションを気にしないとはいえ、次のようなフックや構成には注意してください。</p>
+<p>▶ 続きを見てもらえる▶ 自分ごと化させる▶ 「自分もすごく変わりそう」「私もこんな感じで変わりたい」と思わせる</p>
+<p>長文コンテンツは長いので、とにかくツリー状にします。1投稿目でフックを作り、2投稿目で具体的な解決策をコメント欄に書きます。</p>
+<p>もう少し長くなりそうなら、3投稿目にもツリーを連続で書いてください。</p>
+<h3 id="c11-5" data-sub="長文コンテンツの王道3ステップ">長文コンテンツの王道3ステップ</h3>
+<ol class="flow"><li>ステップ1　誰もが続きが気になるフックと、課題を特定する</li><li>ステップ2　感情や問題を代弁して、解決方法を教える</li><li>ステップ3　最後にCTAとして誘導する（「私をフォローしてください」も簡単に入れる）</li></ol>
+<p>なんとなくわかっていると思いますが、改めて言語化しました。</p>
+<p>つまりThreadsでは、1投稿目に課題の特定を含めたフック、2投稿目と3投稿目に、感情を代弁しつつ不の解消をする投稿をしていきます。</p>
+<h3 id="c11-6" data-sub="投稿の例">投稿の例</h3>
+<aside class="callout"><div class="co-label">【1投稿目の例】</div><p>美容クリニック10年の私だけが知っているけど</p><p>肌ツヤが見違えるほど変わる美容液と、ツルツルになる習慣を教える</p><p>逆にこれをやらないと、すぐに老けて毛穴も目立つようになるから</p><p>今すぐにでもやった方がいい</p></aside>
+<p>2投稿目には、具体的な手順とやるべきことを明記するだけです。そして、長文コンテンツの最後に、フォロー誘導を入れます。</p>
+<aside class="callout"><div class="co-label">【最後の誘導の例】</div><p>ここまで教えたけど、次はもっとすごいものを解説していく</p><p>もっと肌がツルツルになる習慣も教えていく</p><p>過去のコンテンツを見るように促すのもOK</p></aside>
+<p>リーチを増やす方法とは少し違って、教育投稿は、扱うテーマと需要がある課題を決めて、そのままコンテンツを作るだけなので簡単です。</p>
+<p>どうやってバズらせるかよりも、需要があるテーマの課題を特定して、ステップ形式で具体的に悩みを解決させるものがあればOKです。</p>
+<h3 id="c11-7" data-sub="どのくらいの頻度でやるか">どのくらいの頻度でやるか</h3>
+<p>毎回、1日3投稿のように、見込み客を育てる投稿をする必要はありません。見込み客を増やす投稿なので、インプレッションはほとんど増えません。</p>
+<p>頻度は多くなくて大丈夫です。</p>
+<p>少なくてOKです。</p>
+<button class="next" type="button" data-go="c12"><span>次の章 ▶</span><b>第4章　Threads以外で抽出して育てる</b></button>
+</section>
+<section class="chap" id="c12" data-title="第4章　Threads以外で抽出して育てる">
+<header class="chead"><span class="eyebrow">CHAPTER 12</span><h2>第4章　Threads以外で抽出して育てる</h2></header>
+<p>第4章は、Threads以外で抽出して育てる方法です。さっきは、Threads内で投稿を作って教育すると言いました。</p>
+<p>ここからは、外部に誘導して教育する方法です。</p>
+<aside class="callout"><div class="co-label">【外部に移動させる場所の例】</div><p>インスタ</p><p>オプチャ</p><p>公式LINE</p><p>メルマガ</p></aside>
+<p>外部に移動させて、記事や動画を配信してください。</p>
+<p class="big">外部に飛ばす教育は、最も強烈で、最も効果的で、<b class="rd">最短で教育できる方法</b></p>
+<h3 id="c12-1" data-sub="僕のやり方">僕のやり方</h3>
+<p>僕のアカウントを見てもらえばわかりますが、Threadsでは、それほど教育を重視していません。</p>
+<p>教育することも多いですが、どちらかというと、インスタのストーリーに上げて、皆さんにプレゼントを配布することが多いですよね。</p>
+<p>たまに、公式LINEで動画を配布したり、30分の動画を作って渡したりもしています。</p>
+<h3 id="c12-2" data-sub="なぜ外部に飛ばすのか">なぜ外部に飛ばすのか</h3>
+<p>Threadsだけでは限界があるので、こういったところを使ってください。Threads上の教育には、これ以上は教育できないという線があります。</p>
+<p>▶ 「くれくれ君」や、テイカー気質の人だけが集まりやすい▶ 競合にも見えるので、すぐにパクられやすい▶ 文字だけでは、伝えきれないことが多い</p>
+<p>だから、インスタのストーリーなどで、動画を配布した方が早いんです。そもそも、Threadsは教育向きのプラットフォームではありません。</p>
+<p>外部に飛ばして、コンテンツを渡す方が、100倍早いです。</p>
+<button class="next" type="button" data-go="c13"><span>次の章 ▶</span><b>外部に飛ばして、何を渡すか</b></button>
+</section>
+<section class="chap" id="c13" data-title="外部に飛ばして、何を渡すか">
+<header class="chead"><span class="eyebrow">CHAPTER 13</span><h2>外部に飛ばして、何を渡すか</h2></header>
+<p>では、どうすればコンテンツを渡せるのか。この答えは、僕が渡したリーチ編に全部載っています。</p>
+<p class="big"><mark class="mk">特典配布</mark>をして、コンテンツを渡せばOK</p>
+<aside class="callout"><div class="co-label">【特典配布の投稿例】</div><p>○○を作ったんですけど、欲しい方いますか？</p><p>○○を作ったので、プロフィールから受け取れます</p><p>○○をインスタのDM限定で配布します</p></aside>
+<p>僕がよくやっているような形です。自分が教育しやすい場所に移動させましょう。</p>
+<p>インスタが得意ならインスタ、オプチャが得意ならオプチャの中に移動させて、配布していきます。</p>
+<h3 id="c13-1" data-sub="何を渡せばいいか">何を渡せばいいか</h3>
+<p>何を渡すかについても、以前の動画で少し話しました。次の条件をクリアできていれば、プレゼントとして配布してOKです。</p>
+<p>▶ 短期的な成果が出やすいもの▶ 初心者でも再現しやすいもの▶ 解決策が具体的なもの</p>
+<p>すぐに成果が出れば、すぐに結果が出ます。そうすると、口コミも生まれやすく、メンションも起きやすい。</p>
+<p>その結果、いろんな人に知られて、また商品につなぎやすくなります。</p>
+<p>このサイクルが起きやすいので、例えば自分で作ったアプリをすぐに配布して教育する、というのもOKです。</p>
+<h3 id="c13-2" data-sub="すぐに成果が出ないジャンルの場合">すぐに成果が出ないジャンルの場合</h3>
+<p>もしくは、原因や問題を特定して、何かの悩みを一つ解決できるものがいいですね。</p>
+<p>恋愛、心理学、ダイエットなどは、すぐに成果を出すのが難しいですよね。結果で表せないジャンルもあります。</p>
+<p>例えば心理学は、すぐに成果が出るジャンルではありません。だから、考え方を一気に変えられるものがいいです。</p>
+<h3 id="c13-3" data-sub="渡し方はシンプルで大丈夫">渡し方はシンプルで大丈夫</h3>
+<p>外部に飛ばしたら、動画配布なら、Notionなどのサイトで動画のリンクを渡す。</p>
+<p>記事を書いて渡す。</p>
+<p>こんな感じでOKです。</p>
+<p>難しいことをする必要はありません。</p>
+<p>特典を作って、外部に飛ばして渡す。</p>
+<p>この繰り返しです。</p>
+<button class="next" type="button" data-go="c14"><span>次の章 ▶</span><b>第5章　プレゼント配布について</b></button>
+</section>
+<section class="chap" id="c14" data-title="第5章　プレゼント配布について">
+<header class="chead"><span class="eyebrow">CHAPTER 14</span><h2>第5章　プレゼント配布について</h2></header>
+<p>第5章は、プレゼント配布についてです。ここまでの特典配布の話の延長線上です。</p>
+<p>「もう何回も聞いて飽きた」という方がいるかもしれません。</p>
+<p>正直、「特典配布なんて、Threadsで見飽きた」「レオさんから広まったから、みんな知ってる」と思われるかもしれません。</p>
+<p>特典配布のやり方は、僕から広がりすぎたんですよね。</p>
+<p>Threadsの中で僕を見ている人は、その流れを見すぎて、もういいよ、となるかもしれません。</p>
+<p>でも、これだけは覚えておいてください。</p>
+<p class="big">プレゼント配布をやりたくないと思っても、お客さんを最も効率よく集めて育てる手段は、プレゼント配布に限る</p>
+<p>このプレゼント配布だけは、必ずやってください。数十年前から、お客さんのリスト獲得のために、王道として使われるマーケティングです。</p>
+<p>最もリストが取れると言われています。</p>
+<aside class="callout"><div class="co-label">【マーケティング用語】</div><p>プレゼントを渡して、お客さんのリストを集めて教育することを「リードマグネット」と呼ぶ</p></aside>
+<p>それだけ効果がある手法です。プレゼント配布から商品につなげる手法だけで、たった数百リストで億を稼ぐ人も、数えきれないほどいます。</p>
+<button class="next" type="button" data-go="c15"><span>次の章 ▶</span><b>プレゼント配布が効果的な5つの理由</b></button>
+</section>
+<section class="chap" id="c15" data-title="プレゼント配布が効果的な5つの理由">
+<header class="chead"><span class="eyebrow">CHAPTER 15</span><h2>プレゼント配布が効果的な5つの理由</h2></header>
+<p>なぜそんなに効果があるのか。心理的な効果がある5つの理由を紹介します。</p>
+<div class="cards"><div class="card"><span class="cnum">1</span><div><b>返報性が働く</b><span>無料でここまでもらって申し訳ない、という心理</span></div></div><div class="card"><span class="cnum">2</span><div><b>商品の試食になる</b><span>有料商品への期待につながる</span></div></div><div class="card"><span class="cnum">3</span><div><b>本気で悩んでいる人が集まる</b><span>ある程度絞った人たちが集まる</span></div></div><div class="card"><span class="cnum">4</span><div><b>アルゴリズムに左右されない</b><span>リストさえあれば、いつでも届けられる</span></div></div><div class="card"><span class="cnum">5</span><div><b>バズのテクニックが不要</b><span>「欲しい人に渡します」の一言で集まる</span></div></div></div>
+<h3 id="c15-1" data-sub="1　返報性が働く">1　返報性が働く</h3>
+<p>聞いたことがある方がほとんどだと思います。「こんなに無料でもらって申し訳ないな」という心理が働きます。</p>
+<p>無料でここまでやってもらっていいの、と思うと、信頼しやすくなりますよね。商品も買いやすくなります。</p>
+<p>過去に全く同じ内容を投稿していたとしても、普通の投稿からプレゼントにした瞬間、初めて知ったかのような反応をする人が結構います。</p>
+<p>「投稿に全部書いてるやん」と思っても、プレゼントになった瞬間に、たくさん寄ってくる人もいます。</p>
+<p>そういう人たちが、「無料でたくさん受け取っちゃった」と思う傾向も結構あります。</p>
+<p>プレゼントだけしかちゃんと見ない人もいるので、そういう人たちにも教育しやすく、返報性も起きやすいです。</p>
+<h3 id="c15-2" data-sub="2　商品の試食になる">2　商品の試食になる</h3>
+<p>実際に読んだり見たりして、「わかりやすい」「これなら自分にもできそう」と感じた人は、有料商品にも期待を持ってくれます。</p>
+<p>有料の動線をつなぎやすいです。</p>
+<h3 id="c15-3" data-sub="3　本気で悩んでいる人が集まる">3　本気で悩んでいる人が集まる</h3>
+<p>特典配布なら、悩んでいる人たちが「欲しいです」と言いますよね。ある程度絞った人たちが集まってきます。</p>
+<p>さらに濃い内容でお客さんを絞りたいなら、本気で受け取りたい人だけを審査するなどして、厳しくします。</p>
+<p>あえてステップを多くしてみてください。</p>
+<aside class="callout"><div class="co-label">【ステップを多くする例】</div><p>プロフィールを開く</p><p>DMを送る</p><p>さらにLINE登録をしてもらう</p></aside>
+<p>こういった3段階にすることで、お客さんがどんどん絞られます。片手間で受け取れないようにすれば、本当に本気のお客さんばかりが集まります。</p>
+<h3 id="c15-4" data-sub="4　アルゴリズムに左右されない">4　アルゴリズムに左右されない</h3>
+<p>アルゴリズムで表示されなくなったとしても、プレゼントを送った時のリストがあれば、メルマガやインスタのストーリーなどで、いつでも届けられます。</p>
+<h3 id="c15-5" data-sub="5　バズのテクニックが不要">5　バズのテクニックが不要</h3>
+<p>これも結構いいメリットです。リーチを伸ばす時は、バズる構文を考えるのが大変で、面倒ですし、ライティングに左右されます。</p>
+<p>でも、プレゼント配布なら、「○○を作ったけど、欲しい人に渡します」という一言だけで、お客さんがたくさん集まります。</p>
+<p>バズる構文はあまり考えなくていいんです。</p>
+<aside class="callout"><div class="co-label">【不要になる煽りのテクニック】</div><p>9割の人が知らないんだけど</p><p>24時間以内に消す</p></aside>
+<h3 id="c15-6" data-sub="リードマグネットのメリット">リードマグネットのメリット</h3>
+<p>リードマグネットは、教育のためには結構必要で、王道のやり方なのでやりやすいです。</p>
+<p>Threads外に移動させて、興味がある人を抽出して、自分が好きなように教育できます。</p>
+<p>バズを考えずに、動画や記事をこちらからポンポン送れます。同時に、インスタのフォロワーが増えたり、メルマガリストが増えたりもします。</p>
+<p>メリットしかありません。</p>
+<p>以上、2つの教育方法についてお話ししました。</p>
+<p>おさらいです。</p>
+<aside class="callout"><div class="co-label">【おさらい】</div><p>1つ目　Threadsで見込み客を育てる</p><p>2つ目　Threads以外で抽出して育てる</p></aside>
+<button class="next" type="button" data-go="c16"><span>次の章 ▶</span><b>第6章　教育の頻度</b></button>
+</section>
+<section class="chap" id="c16" data-title="第6章　教育の頻度">
+<header class="chead"><span class="eyebrow">CHAPTER 16</span><h2>第6章　教育の頻度</h2></header>
+<p>最後に、大事な視点をいくつかお話しします。お客さんの教育の頻度、距離感、有料動線の確保の仕方です。</p>
+<p>これは、ぜひ覚えておいてください。</p>
+<p>まず一つ目、教育の頻度です。Threads上の投稿での教育は、毎回のように長いコンテンツで教育するのはNGです。</p>
+<aside class="callout"><div class="co-label">【毎回長文で教育すると】</div><p>お客さんが見飽きて、タップしなくなる</p><p>本当に読んでほしい文章の時に、読まれない</p><p>Threads上でいろいろ教えすぎると、ライバルにパクられやすくなる</p></aside>
+<p>十分に気をつけてください。</p>
+<h3 id="c16-1" data-sub="頻度に正解はない">頻度に正解はない</h3>
+<p>顧客に対しての回数や頻度に、絶対の正解はありません。</p>
+<p>アカウントによります。</p>
+<p>状況によって変わる可能性があります。</p>
+<p>▶ 1つ前のポストがバズったかどうか▶ 市場のトレンドの状況▶ フォロワーの多さ、フォロワーの反応の多さ</p>
+<p>これらによって、次に教育投稿をするかどうかも変わります。</p>
+<p>どんなタイミングで、どのくらいの回数で教育すればいいのかは、僕のステルス教材の中で全部話しています。</p>
+<p>ここでは長くなりすぎるので、教材をご覧ください。</p>
+<h3 id="c16-2" data-sub="バズった後が最も読まれやすい">バズった後が最も読まれやすい</h3>
+<p>ひとつ言えるのは、見込み客を育てる教育投稿は、バズった後が最も読まれやすい、ということです。</p>
+<aside class="callout"><div class="co-label">【予告投稿の例】</div><p>○○の方法を暴露する</p><p>これを知れば○○ができるようになるけど</p><p>いいねが200を超えたら、今日の夜に全部教える</p></aside>
+<p>まず、予告の投稿でバズらせます。そして、その夜に教育投稿をします。インプレッションを増やしつつ教育できるので、おすすめです。</p>
+<p>「今日の夜に○○を投稿するから、楽しみな人はいいねしておいて」と言うと、バズりやすくなり、その次の教育投稿もしやすくなります。</p>
+<button class="next" type="button" data-go="c17"><span>次の章 ▶</span><b>第6章　お客さんとの距離感</b></button>
+</section>
+<section class="chap" id="c17" data-title="第6章　お客さんとの距離感">
+<header class="chead"><span class="eyebrow">CHAPTER 17</span><h2>第6章　お客さんとの距離感</h2></header>
+<p>二つ目は、お客さんとの距離感です。特典を渡す時は、なるべくコミュニケーションを取りましょう。</p>
+<p>全くお客さんと会話せずに特典だけを渡したり、お客さんからの質問に全く返さなかったりする人もいますが、これも結構問題です。</p>
+<p>自動応答だけ、機械的なやり取りだけだと、不信感が逆に溜まります。一度は接点を設けてください。</p>
+<p>僕は、手動でインスタグラムのDMやメッセージを結構返しています。そこで信頼が溜まりやすいです。</p>
+<aside class="callout"><div class="co-label">【距離感が大切な理由】</div><p>コンテンツ内容がいくら良くても、人間的にクリアしていない、不信感があると思われたら、購入率が下がる</p><p>自動応答されたら、ちょっと冷めてしまう</p></aside>
+<button class="next" type="button" data-go="c18"><span>次の章 ▶</span><b>第6章　有料動線の確保の仕方</b></button>
+</section>
+<section class="chap" id="c18" data-title="第6章　有料動線の確保の仕方">
+<header class="chead"><span class="eyebrow">CHAPTER 18</span><h2>第6章　有料動線の確保の仕方</h2></header>
+<p>最後に、有料動線の確保の仕方です。</p>
+<p class="big">特典配布や教育のあとに、<b class="rd">すぐ</b>有料商品につなげるのは、基本的にアウト</p>
+<p>すぐにセミナーをやろうとしないでください。</p>
+<p>ただ、一次情報たっぷりで、オリジナルコンテンツで、ライバルすら知らない内容がめちゃくちゃ濃い場合は、その後に有料商品につないだ方が早い時もあります。</p>
+<p>この判別は、少し難しいです。</p>
+<p>毎回のように、特典配布と有料案内をしてしまうのも避けます。「この人は、いつもすぐ有料に案内するからウザいな」と思われかねません。</p>
+<aside class="callout"><div class="co-label">【残念なパターン】</div><p>特典配布します、渡しました</p><p>セミナー入ります、有料商品販売します</p></aside>
+<p>公式LINEに追加した後に、すぐセミナーやコンサルに案内するのが、一番もったいないです。まだ信頼が溜まりきっていないからです。</p>
+<p>それこそ、好きな人とLINE交換した直後に、いきなり「付き合ってください」と言っているようなもの。</p>
+<p>避けられますよね。</p>
+<button class="next" type="button" data-go="c19"><span>次の章 ▶</span><b>まとめ　教育は恋愛で考える</b></button>
+</section>
+<section class="chap" id="c19" data-title="まとめ　教育は恋愛で考える">
+<header class="chead"><span class="eyebrow">CHAPTER 19</span><h2>まとめ　教育は恋愛で考える</h2></header>
+<p>繰り返しますが、教育は、恋愛で考えるのが一番早いです。その上で、この記事で教えてきたことを復習しましょう。</p>
+<aside class="callout"><div class="co-label">【3つの考え方】</div><p>不の解消をすること</p><p>フリー戦略を使うこと</p><p>お客さんのグレードに合わせて、投稿教育をすること</p></aside>
+<aside class="callout"><div class="co-label">【2つの教育方法】</div><p>Threadsの中で育てる</p><p>Threads外に飛ばして、プレゼント配布をする</p></aside>
+<aside class="callout"><div class="co-label">【3つの視点】</div><p>教育の頻度</p><p>お客さんとの距離感</p><p>有料動線の確保の仕方</p></aside>
+<p class="big">見込み客を育てて、売上をスムーズに増やすには、教育を学ぶ</p>
+<p>僕のThreads教材の中で、すべての答えを載せています。</p>
+<p>今回解説した内容よりも、10倍以上濃い内容でお話ししているので、そちらで教育を学んでいってください。</p>
+<p>リード獲得編は、これで終了です。最後まで読んでくれて、ありがとうございました。</p>
+</section>
+
+  <div class="end">
+    <button class="tbtn" type="button" id="openToc2">目次を開く</button>
+    <button class="tbtn" type="button" id="toTop2">▲ 最初に戻る</button>
+  </div>
+</main>
+
+<div class="ov" id="ov"></div>
+<aside class="drawer" id="drawer" aria-label="章の一覧" aria-hidden="true">
+  <div class="d-head"><b>【目次】</b><button class="tbtn" type="button" id="closeToc" aria-label="閉じる">閉じる</button></div>
+  <div class="d-body"><ul>
+<li data-ch="c1"><button type="button" class="chb" data-go="c1"><span class="tn">01</span><span class="tt">はじめに　リード編で解説すること</span></button></li>
+<li data-ch="c2"><button type="button" class="chb" data-go="c2"><span class="tn">02</span><span class="tt">教育は恋愛で考える</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c2-1">リーチと教育の違い</button></li></ul></li>
+<li data-ch="c3"><button type="button" class="chb" data-go="c3"><span class="tn">03</span><span class="tt">教育なしで売れる人と、教育が必要な人</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c3-1">500リストで1000万円超えの実績</button></li><li><button type="button" class="sub" data-go="c3-2">教育は難しくない</button></li></ul></li>
+<li data-ch="c4"><button type="button" class="chb" data-go="c4"><span class="tn">04</span><span class="tt">今回の内容と全体の流れ</span></button></li>
+<li data-ch="c5"><button type="button" class="chb" data-go="c5"><span class="tn">05</span><span class="tt">第1章　リードを増やす3つの考え方</span></button></li>
+<li data-ch="c6"><button type="button" class="chb" data-go="c6"><span class="tn">06</span><span class="tt">考え方1　不の解消をする</span></button></li>
+<li data-ch="c7"><button type="button" class="chb" data-go="c7"><span class="tn">07</span><span class="tt">考え方2　フリー戦略を使う</span></button></li>
+<li data-ch="c8"><button type="button" class="chb" data-go="c8"><span class="tn">08</span><span class="tt">考え方3　顧客グレードに合わせる</span></button></li>
+<li data-ch="c9"><button type="button" class="chb" data-go="c9"><span class="tn">09</span><span class="tt">第2章　リードの増やし方は2種類</span></button></li>
+<li data-ch="c10"><button type="button" class="chb" data-go="c10"><span class="tn">10</span><span class="tt">第3章　Threadsで見込み客を育てる</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c10-1">閲覧数よりもコンテンツ力</button></li><li><button type="button" class="sub" data-go="c10-2">インプレッションは1000人くらいで十分</button></li></ul></li>
+<li data-ch="c11"><button type="button" class="chb" data-go="c11"><span class="tn">11</span><span class="tt">Threadsで教育する3つのスタイル</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c11-1">A　画像を複数枚投稿する</button></li><li><button type="button" class="sub" data-go="c11-2">有料級の内容をあえて画像で見せる</button></li><li><button type="button" class="sub" data-go="c11-3">B　長尺動画で投稿する</button></li><li><button type="button" class="sub" data-go="c11-4">C　長文コンテンツで投稿する</button></li><li><button type="button" class="sub" data-go="c11-5">長文コンテンツの王道3ステップ</button></li><li><button type="button" class="sub" data-go="c11-6">投稿の例</button></li><li><button type="button" class="sub" data-go="c11-7">どのくらいの頻度でやるか</button></li></ul></li>
+<li data-ch="c12"><button type="button" class="chb" data-go="c12"><span class="tn">12</span><span class="tt">第4章　Threads以外で抽出して育てる</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c12-1">僕のやり方</button></li><li><button type="button" class="sub" data-go="c12-2">なぜ外部に飛ばすのか</button></li></ul></li>
+<li data-ch="c13"><button type="button" class="chb" data-go="c13"><span class="tn">13</span><span class="tt">外部に飛ばして、何を渡すか</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c13-1">何を渡せばいいか</button></li><li><button type="button" class="sub" data-go="c13-2">すぐに成果が出ないジャンルの場合</button></li><li><button type="button" class="sub" data-go="c13-3">渡し方はシンプルで大丈夫</button></li></ul></li>
+<li data-ch="c14"><button type="button" class="chb" data-go="c14"><span class="tn">14</span><span class="tt">第5章　プレゼント配布について</span></button></li>
+<li data-ch="c15"><button type="button" class="chb" data-go="c15"><span class="tn">15</span><span class="tt">プレゼント配布が効果的な5つの理由</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c15-1">1　返報性が働く</button></li><li><button type="button" class="sub" data-go="c15-2">2　商品の試食になる</button></li><li><button type="button" class="sub" data-go="c15-3">3　本気で悩んでいる人が集まる</button></li><li><button type="button" class="sub" data-go="c15-4">4　アルゴリズムに左右されない</button></li><li><button type="button" class="sub" data-go="c15-5">5　バズのテクニックが不要</button></li><li><button type="button" class="sub" data-go="c15-6">リードマグネットのメリット</button></li></ul></li>
+<li data-ch="c16"><button type="button" class="chb" data-go="c16"><span class="tn">16</span><span class="tt">第6章　教育の頻度</span></button><ul class="subs"><li><button type="button" class="sub" data-go="c16-1">頻度に正解はない</button></li><li><button type="button" class="sub" data-go="c16-2">バズった後が最も読まれやすい</button></li></ul></li>
+<li data-ch="c17"><button type="button" class="chb" data-go="c17"><span class="tn">17</span><span class="tt">第6章　お客さんとの距離感</span></button></li>
+<li data-ch="c18"><button type="button" class="chb" data-go="c18"><span class="tn">18</span><span class="tt">第6章　有料動線の確保の仕方</span></button></li>
+<li data-ch="c19"><button type="button" class="chb" data-go="c19"><span class="tn">19</span><span class="tt">まとめ　教育は恋愛で考える</span></button></li>
+  </ul></div>
+</aside>
+
+<button class="fab" type="button" id="fab" aria-label="ページの先頭へ"><svg viewBox="0 0 20 20"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5"/></svg></button>
+<div class="resume" id="resume" role="status"><p id="resumeTxt"></p><div><button type="button" id="resumeNo">最初から読む</button><button type="button" class="pri" id="resumeYes">続きから読む</button></div></div>
+
+<script>
+(function(){
+  var MIN=20;
+  var root=document.documentElement;
+  var $=function(id){return document.getElementById(id)};
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+  /* font size */
+  var sizes=[14.5,16.5,18.5,20.5];var si=1;
+  var ss=parseInt(store('cs-fs'),10);if(ss>=0&&ss<sizes.length)si=ss;
+  function applyFs(){root.style.setProperty('--fs',sizes[si]+'px');store('cs-fs',String(si))}
+  applyFs();
+  $('fsDown').addEventListener('click',function(){if(si>0){si--;applyFs()}});
+  $('fsUp').addEventListener('click',function(){if(si<sizes.length-1){si++;applyFs()}});
+
+  /* header height */
+  var top=$('top');
+  function setHH(){root.style.setProperty('--hh',top.offsetHeight+'px')}
+  setHH();window.addEventListener('resize',setHH);
+
+  /* smooth jump */
+  function go(id){
+    var el=$(id);if(!el)return;
+    closeDrawer();
+    var sat=parseFloat(getComputedStyle(root).paddingTop)||0;
+    var y=el.getBoundingClientRect().top+window.pageYOffset-top.offsetHeight-sat-6;
+    window.scrollTo({top:Math.max(0,y),behavior:reduce?'auto':'smooth'});
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-go]');
+    if(b){go(b.getAttribute('data-go'))}
+  });
+
+  /* drawer */
+  var drawer=$('drawer'),ov=$('ov');
+  function openDrawer(){drawer.classList.add('on');ov.classList.add('on');drawer.setAttribute('aria-hidden','false');
+    var a=drawer.querySelector('li.active');if(a&&a.scrollIntoView){a.scrollIntoView({block:'center'})}}
+  function closeDrawer(){drawer.classList.remove('on');ov.classList.remove('on');drawer.setAttribute('aria-hidden','true')}
+  $('openToc').addEventListener('click',openDrawer);
+  $('openToc2').addEventListener('click',openDrawer);
+  $('closeToc').addEventListener('click',closeDrawer);
+  ov.addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer()});
+  function toTop(){window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
+  $('fab').addEventListener('click',toTop);
+  $('toTop2').addEventListener('click',toTop);
+
+  /* scroll spy + progress */
+  var chaps=[].slice.call(document.querySelectorAll('.chap'));
+  var lis=[].slice.call(document.querySelectorAll('#drawer li[data-ch]'));
+  var barFill=$('barFill'),nowTitle=$('nowTitle'),nowSub=$('nowSub'),fab=$('fab');
+  var lastIdx=-2,ticking=false,saveT=null;
+  function curIndex(){
+    var line=top.offsetHeight+80,idx=-1;
+    for(var i=0;i<chaps.length;i++){if(chaps[i].getBoundingClientRect().top<=line)idx=i;else break}
+    return idx;
+  }
+  function update(){
+    ticking=false;
+    var y=window.pageYOffset,max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+    var p=Math.min(1,Math.max(0,y/max));
+    barFill.style.transform='scaleX('+p.toFixed(4)+')';
+    var rem=Math.max(0,Math.ceil(MIN*(1-p)));
+    var idx=curIndex();
+    nowSub.textContent=(idx>=0?'第'+(idx+1)+'章・':'')+Math.round(p*100)+'%・'+(rem>0?'残り約'+rem+'分':'読了');
+    if(idx!==lastIdx){
+      lastIdx=idx;
+      nowTitle.textContent=idx>=0?chaps[idx].getAttribute('data-title'):'Threads集客のリード編';
+      lis.forEach(function(li,i){li.classList.toggle('active',i===idx)});
+    }
+    fab.classList.toggle('on',y>700);
+    clearTimeout(saveT);saveT=setTimeout(function(){store('cs5-pos',String(Math.round(y)))},400);
+  }
+  window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true});
+  window.addEventListener('resize',update);
+  update();
+
+  /* marker draw-in (visible at rest; only off-screen ones animate in) */
+  var mks=[].slice.call(document.querySelectorAll('.mk'));
+  if('IntersectionObserver' in window&&!reduce){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(en){if(en.isIntersecting){en.target.classList.remove('pend');io.unobserve(en.target)}});
+    },{threshold:0.6});
+    mks.forEach(function(m){if(m.getBoundingClientRect().top>window.innerHeight){m.classList.add('pend');io.observe(m)}});
+  }
+
+  /* resume reading */
+  var saved=parseInt(store('cs5-pos'),10);
+  if(saved>900&&window.pageYOffset<200){
+    var ci=-1;
+    for(var i=0;i<chaps.length;i++){if(chaps[i].getBoundingClientRect().top+window.pageYOffset<=saved+top.offsetHeight+80)ci=i}
+    var r=$('resume');
+    $('resumeTxt').textContent='前回は'+(ci>=0?'第'+(ci+1)+'章「'+chaps[ci].getAttribute('data-title')+'」':'途中')+'まで読んでいました。';
+    setTimeout(function(){r.classList.add('on')},500);
+    var hide=function(){r.classList.remove('on')};
+    var hT=setTimeout(hide,12000);
+    $('resumeYes').addEventListener('click',function(){clearTimeout(hT);hide();window.scrollTo({top:saved,behavior:reduce?'auto':'smooth'})});
+    $('resumeNo').addEventListener('click',function(){clearTimeout(hT);hide()});
+  }
+})();
+</script>
+
+</body>
+</html>
